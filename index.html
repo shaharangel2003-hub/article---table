@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>טבלת השוואת מאמרים</title>
+<style>
+  :root {
+    --ink: #1c2430;
+    --muted: #566070;
+    --line: #d5dae1;
+    --field: #7a8494;
+    --soft: #f6f8fa;
+    --blue: #1f3f77;
+    --red: #a52222;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body {
+    margin: 0;
+    background: #fff;
+    color: var(--ink);
+    font: 1rem/1.55 "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
+  }
+  .page { max-width: 1440px; margin: 0 auto; padding: 40px 32px 72px; }
+  h1 { margin: 0; font-size: 2rem; line-height: 1.25; }
+  h2 { margin: 0; font-size: 1.375rem; line-height: 1.3; }
+  .intro { margin: 8px 0 32px; max-width: 65ch; color: var(--muted); }
+
+  .fields { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .wide { grid-column: span 2; }
+  label.name { display: block; margin-bottom: 6px; font-weight: 600; }
+  .hint { font-weight: 400; color: var(--muted); }
+  input[type=text], textarea {
+    width: 100%;
+    padding: 10px 12px;
+    border: 1px solid var(--field);
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+  }
+  input[type=text], textarea { text-align: right; }
+  textarea { min-height: 84px; resize: vertical; }
+  [aria-invalid=true] { border-color: var(--red); }
+  .error { margin: 6px 0 0; color: var(--red); font-weight: 600; }
+
+  button {
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 1px solid var(--blue);
+    border-radius: 6px;
+    background: #fff;
+    color: var(--blue);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  button:hover { background: #edf2fa; }
+  .primary { background: var(--blue); color: #fff; }
+  .primary:hover { background: #17305c; }
+  .danger { border-color: var(--red); color: var(--red); }
+  .danger:hover { background: #fcf0f0; }
+  :focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+  .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 20px; }
+  .status { margin: 0; min-height: 1.55em; }
+  .warning { margin: 0 0 24px; padding: 12px 16px; border: 1px solid var(--red); border-radius: 6px; color: var(--red); }
+
+  .results { margin-top: 48px; padding-top: 32px; border-top: 1px solid var(--line); }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+  .count { margin: 4px 0 0; color: var(--muted); }
+  .empty { max-width: 65ch; margin: 0; padding: 24px; background: var(--soft); border-radius: 6px; }
+
+  table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+  th, td { padding: 14px 10px; border-bottom: 1px solid var(--line); text-align: right; vertical-align: top; overflow-wrap: anywhere; }
+  thead th { background: var(--soft); line-height: 1.35; }
+  tbody th { font-weight: 600; }
+  .text { white-space: pre-wrap; }
+  .none { color: var(--muted); font-weight: 400; }
+  .c-year { width: 72px; }
+  .c-check { width: 116px; }
+  .c-actions { width: 104px; }
+  .check { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; cursor: pointer; }
+  .check input { width: 22px; height: 22px; margin: 0; accent-color: var(--blue); flex: none; }
+  .actions { display: flex; flex-direction: column; gap: 8px; }
+  .actions button { padding: 8px 10px; }
+
+  dialog { width: min(760px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 28px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; color: inherit; }
+  dialog.small { width: min(460px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgb(28 36 48 / .5); }
+  dialog h2 { margin-bottom: 20px; }
+  dialog .fields { grid-template-columns: repeat(2, 1fr); }
+  dialog .wide { grid-column: auto; }
+  dialog .f-title { grid-column: 1 / -1; }
+  dialog p { overflow-wrap: anywhere; }
+
+  /* מסך צר: כל מאמר הופך לכרטיס, בלי גלילה הצידה */
+  @media (max-width: 1000px) {
+    .page { padding: 28px 16px 56px; }
+    h1 { font-size: 1.625rem; }
+    .fields { grid-template-columns: 1fr 1fr; gap: 16px; }
+    thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    table, tbody, tr, tbody th, td { display: block; width: auto; }
+    tr { margin-bottom: 20px; padding: 16px; border: 1px solid var(--line); border-radius: 8px; }
+    tbody th, td { padding: 0 0 12px; border: 0; }
+    tbody th { font-size: 1.125rem; }
+    td[data-label]::before { content: attr(data-label); display: block; color: var(--muted); }
+    .actions { flex-direction: row; }
+    .actions button { flex: 1; }
+  }
+  @media (max-width: 600px) {
+    .fields, dialog .fields { grid-template-columns: 1fr; }
+    .wide { grid-column: auto; }
+    dialog { padding: 20px; }
+    #add-button, #download { width: 100%; }
+  }
+</style>
+</head>
+<body>
+<main class="page">
+  <h1>טבלת השוואת מאמרים</h1>
+  <p class="intro">ממלאים כמה פרטים על כל מאמר ומקבלים טבלה אחת להשוואה. המידע נשמר רק בדפדפן הזה ולא נשלח לשום מקום.</p>
+
+  <p class="warning" id="warning" role="alert" hidden></p>
+
+  <form id="add-form" novalidate aria-label="הוספת מאמר">
+    <div class="fields"></div>
+    <div class="buttons">
+      <button class="primary" id="add-button" type="submit">הוספה לטבלה</button>
+      <p class="status" id="status" role="status"></p>
+    </div>
+  </form>
+
+  <section class="results" aria-labelledby="results-title">
+    <div class="bar">
+      <div>
+        <h2 id="results-title" tabindex="-1">המאמרים שלי</h2>
+        <p class="count" id="count"></p>
+      </div>
+      <button id="download" type="button">הורדת הטבלה</button>
+    </div>
+    <p class="empty" id="empty">עדיין אין כאן מאמרים. ממלאים את הטופס למעלה ולוחצים "הוספה לטבלה". מספיק שם המאמר כדי להתחיל, ואת השאר אפשר להשלים אחר כך.</p>
+    <table id="table" role="table" aria-labelledby="results-title">
+      <thead role="rowgroup"><tr role="row" id="head"></tr></thead>
+      <tbody role="rowgroup" id="rows"></tbody>
+    </table>
+  </section>
+</main>
+
+<dialog id="edit-dialog" aria-labelledby="edit-title">
+  <h2 id="edit-title">עריכת מאמר</h2>
+  <form id="edit-form" novalidate>
+    <div class="fields"></div>
+    <div class="buttons">
+      <button class="primary" type="submit">שמירת השינויים</button>
+      <button type="button" data-close>ביטול</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="delete-dialog" class="small" aria-labelledby="delete-title" aria-describedby="delete-text">
+  <h2 id="delete-title">למחוק את המאמר?</h2>
+  <p id="delete-text"></p>
+  <div class="buttons">
+    <button type="button" data-close>ביטול</button>
+    <button class="danger" type="button" id="delete-confirm">מחיקת המאמר</button>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+
+const STORAGE_KEY = 'article-comparison-v1';
+const FIELDS = [
+  { key: 'title',    label: 'שם המאמר', required: true, wide: true },
+  { key: 'authors',  label: 'מחברים' },
+  { key: 'year',     label: 'שנה' },
+  { key: 'question', label: 'שאלת המחקר', long: true },
+  { key: 'method',   label: 'השיטה', long: true },
+  { key: 'finding',  label: 'הממצא המרכזי', long: true },
+  { key: 'link',     label: 'הקשר לעבודה שלי', long: true }
+];
+const CHECK_LABEL = 'בדקתי מול המאמר';
+
+const $ = id => document.getElementById(id);
+const addForm = $('add-form'), editForm = $('edit-form');
+const editDialog = $('edit-dialog'), deleteDialog = $('delete-dialog');
+let currentId = null;
+let articles = load();
+
+/* ---------- שמירה בדפדפן ---------- */
+
+function warn(text) {
+  $('warning').textContent = text;
+  $('warning').hidden = !text;
+}
+
+function load() {
+  let raw = null;
+  try {
+    raw = localStorage.getItem(STORAGE_KEY);
+    const data = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(data)) throw new Error('bad data');
+    return data;
+  } catch (e) {
+    if (raw) {
+      // לא דורסים מידע שלא הצלחנו לקרוא: שומרים ממנו עותק
+      try { localStorage.setItem(STORAGE_KEY + '-backup', raw); } catch (e2) {}
+      warn('לא הצלחנו לקרוא את המאמרים ששמורים בדפדפן. עותק שלהם נשמר בצד.');
+    }
+    return [];
+  }
+}
+
+function save() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(articles));
+    warn('');
+  } catch (e) {
+    warn('הדפדפן לא מאפשר לשמור. המאמרים יימחקו כשהדף ייסגר, ולכן כדאי להוריד את הטבלה עכשיו.');
+  }
+}
+
+// אם הדף פתוח בשתי לשוניות, שתיהן מציגות את אותה טבלה
+window.addEventListener('storage', e => {
+  if (e.key === STORAGE_KEY || e.key === null) { articles = load(); render(); }
+});
+
+/* ---------- טפסים ---------- */
+
+function buildFields(form, prefix) {
+  const box = form.querySelector('.fields');
+  for (const f of FIELDS) {
+    const id = prefix + f.key;
+    const wrap = document.createElement('div');
+    wrap.className = 'f-' + f.key + (f.wide ? ' wide' : '');
+    const label = document.createElement('label');
+    label.className = 'name';
+    label.htmlFor = id;
+    label.textContent = f.label;
+    const input = document.createElement(f.long ? 'textarea' : 'input');
+    if (!f.long) { input.type = 'text'; input.autocomplete = 'off'; }
+    input.id = id;
+    input.name = f.key;
+    input.maxLength = 30000; // תא ב-Excel מוגבל ל-32,767 תווים
+    input.addEventListener('input', () => setDirection(input));
+    wrap.append(label, input);
+    if (f.required) {
+      const hint = document.createElement('span');
+      hint.className = 'hint';
+      hint.textContent = ' (חובה)';
+      label.append(hint);
+      input.required = true;
+      const error = document.createElement('p');
+      error.className = 'error';
+      error.id = id + '-error';
+      error.hidden = true;
+      error.textContent = 'צריך למלא את שם המאמר כדי להמשיך.';
+      input.setAttribute('aria-describedby', error.id);
+      input.addEventListener('input', () => showError(input, false));
+      wrap.append(error);
+    }
+    box.append(wrap);
+  }
+}
+
+// סדר המילים והפיסוק נקבע לפי שפת הטקסט, והיישור תמיד לימין
+function setDirection(input) {
+  if (input.value) input.dir = 'auto'; else input.removeAttribute('dir');
+}
+
+function showError(input, on) {
+  $(input.id + '-error').hidden = !on;
+  if (on) input.setAttribute('aria-invalid', 'true'); else input.removeAttribute('aria-invalid');
+}
+
+function readForm(form) {
+  const title = form.elements.title;
+  if (!title.value.trim()) {
+    showError(title, true);
+    title.focus();
+    return null;
+  }
+  return Object.fromEntries(FIELDS.map(f => [f.key, form.elements[f.key].value]));
+}
+
+function fillForm(form, values) {
+  for (const f of FIELDS) {
+    const input = form.elements[f.key];
+    input.value = values[f.key] || '';
+    setDirection(input);
+  }
+  showError(form.elements.title, false);
+}
+
+/* ---------- טבלה ---------- */
+
+function countText() {
+  return articles.length === 1 ? 'מאמר אחד בטבלה' : articles.length + ' מאמרים בטבלה';
+}
+
+function el(tag, role, className) {
+  const node = document.createElement(tag);
+  if (role) node.setAttribute('role', role);
+  if (className) node.className = className;
+  return node;
+}
+
+function button(text, title, action, className) {
+  const b = el('button', null, className);
+  b.type = 'button';
+  b.textContent = text;
+  b.setAttribute('aria-label', text + ': ' + title);
+  b.addEventListener('click', action);
+  return b;
+}
+
+function render() {
+  const any = articles.length > 0;
+  $('empty').hidden = any;
+  $('table').hidden = !any;
+  $('download').hidden = !any;
+  $('count').textContent = any ? countText() : '';
+  $('rows').replaceChildren(...articles.map(renderRow));
+}
+
+function renderRow(a) {
+  const row = el('tr', 'row');
+  row.dataset.id = a.id;
+  for (const f of FIELDS) {
+    const isTitle = f.key === 'title';
+    const cell = el(isTitle ? 'th' : 'td', isTitle ? 'rowheader' : 'cell');
+    if (isTitle) cell.scope = 'row'; else cell.dataset.label = f.label;
+    const text = el('div', null, a[f.key] ? 'text' : 'none');
+    if (a[f.key]) text.dir = 'auto';
+    text.textContent = a[f.key] || 'לא מולא';
+    cell.append(text);
+    row.append(cell);
+  }
+
+  const checkCell = el('td', 'cell');
+  const label = el('label', null, 'check');
+  const box = document.createElement('input');
+  box.type = 'checkbox';
+  box.checked = !!a.checked;
+  box.setAttribute('aria-label', CHECK_LABEL + ': ' + a.title);
+  const word = document.createElement('span');
+  const setWord = () => { word.textContent = box.checked ? 'בדקתי' : 'עוד לא'; };
+  setWord();
+  box.addEventListener('change', () => { a.checked = box.checked; setWord(); save(); });
+  label.append(box, word);
+  checkCell.dataset.label = CHECK_LABEL;
+  checkCell.append(label);
+
+  const actionCell = el('td', 'cell');
+  const actions = el('div', null, 'actions');
+  actions.append(
+    button('עריכה', a.title, () => openEdit(a.id)),
+    button('מחיקה', a.title, () => openDelete(a.id), 'danger')
+  );
+  actionCell.append(actions);
+  row.append(checkCell, actionCell);
+  return row;
+}
+
+function focusRow(id) {
+  const row = [...$('rows').children].find(r => r.dataset.id === id);
+  (row ? row.querySelector('.actions button') : $('results-title')).focus();
+}
+
+/* ---------- פעולות ---------- */
+
+addForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const values = readForm(addForm);
+  if (!values) { $('status').textContent = ''; return; }
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  articles.push({ id, ...values, checked: false });
+  save();
+  render();
+  fillForm(addForm, {});
+  $('status').textContent = 'המאמר נוסף. ' + countText() + '.';
+  addForm.elements.title.focus();
+});
+
+function openEdit(id) {
+  currentId = id;
+  fillForm(editForm, articles.find(a => a.id === id));
+  editDialog.showModal();
+  editForm.elements.title.focus();
+}
+
+editForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const values = readForm(editForm);
+  if (!values) return;
+  const article = articles.find(a => a.id === currentId);
+  if (article) {
+    Object.assign(article, values);
+    save();
+    render();
+    $('status').textContent = 'השינויים נשמרו.';
+  }
+  editDialog.close();
+  focusRow(currentId);
+});
+
+function openDelete(id) {
+  currentId = id;
+  $('delete-text').textContent = '"' + articles.find(a => a.id === id).title + '" יימחק מהטבלה, ואי אפשר לשחזר אותו.';
+  deleteDialog.showModal();
+}
+
+$('delete-confirm').addEventListener('click', () => {
+  articles = articles.filter(a => a.id !== currentId);
+  save();
+  render();
+  $('status').textContent = 'המאמר נמחק.';
+  deleteDialog.close();
+  $('results-title').focus();
+});
+
+for (const b of document.querySelectorAll('[data-close]')) {
+  b.addEventListener('click', () => b.closest('dialog').close());
+}
+
+/* ---------- הורדה ---------- */
+
+// הקובץ נבנה כאן בדפדפן, בלי ספרייה ובלי שרת. קובץ xlsx הוא קובץ ZIP עם כמה קובצי XML
+// (בניגוד ל-CSV, הוא שומר כיוון מימין לשמאל ורוחב עמודות)
+const COLUMN_WIDTHS = [32, 22, 8, 36, 26, 40, 34, 18];
+
+function xml(value) {
+  return String(value)
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '')
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+function sheetCell(value, ref, style) {
+  if (!value) return `<c r="${ref}" s="${style}"/>`;
+  if (ref[0] === 'C' && /^[1-9]\d{3}$/.test(value)) return `<c r="${ref}" s="${style}"><v>${value}</v></c>`;
+  return `<c r="${ref}" s="${style}" t="inlineStr"><is><t xml:space="preserve">${xml(value)}</t></is></c>`;
+}
+
+function buildXlsx() {
+  const lines = [[...FIELDS.map(f => f.label), CHECK_LABEL]];
+  for (const a of articles) lines.push([...FIELDS.map(f => a[f.key]), a.checked ? 'כן' : 'לא']);
+  const rows = lines.map((line, r) =>
+    `<row r="${r + 1}">` + line.map((v, c) => sheetCell(v, 'ABCDEFGH'[c] + (r + 1), r ? 1 : 2)).join('') + '</row>').join('');
+  const cols = COLUMN_WIDTHS.map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"/>`).join('');
+
+  const head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+  const main = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+  const rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const pkg = 'http://schemas.openxmlformats.org/package/2006/';
+  const type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  return zip({
+    '[Content_Types].xml': head + `<Types xmlns="${pkg}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${type}sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${type}worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${type}styles+xml"/></Types>`,
+    '_rels/.rels': head + `<Relationships xmlns="${pkg}relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
+    'xl/workbook.xml': head + `<workbook xmlns="${main}" xmlns:r="${rel}"><sheets><sheet name="השוואת מאמרים" sheetId="1" r:id="rId1"/></sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': head + `<Relationships xmlns="${pkg}relationships"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml': head + `<styleSheet xmlns="${main}"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE9EEF6"/></patternFill></fill></fills><borders count="2"><border/><border><left/><right/><top/><bottom style="thin"><color rgb="FFD5DAE1"/></bottom><diagonal/></border></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf xfId="0"/><xf xfId="0" borderId="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top" wrapText="1"/></xf><xf xfId="0" fontId="1" fillId="2" borderId="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="top" wrapText="1"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+    'xl/worksheets/sheet1.xml': head + `<worksheet xmlns="${main}"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${cols}</cols><sheetData>${rows}</sheetData></worksheet>`
+  });
+}
+
+function crc32(bytes) {
+  let crc = ~0;
+  for (const b of bytes) {
+    crc ^= b;
+    for (let k = 0; k < 8; k++) crc = (crc >>> 1) ^ (crc & 1 ? 0xEDB88320 : 0);
+  }
+  return ~crc >>> 0;
+}
+
+// ZIP בלי דחיסה: לכל קובץ כותרת ותוכן, ובסוף רשימה של כל הקבצים
+function zip(files) {
+  const encoder = new TextEncoder();
+  const parts = [], central = [];
+  let offset = 0, centralSize = 0;
+  const numbers = list => {
+    const view = new DataView(new ArrayBuffer(list.reduce((sum, [size]) => sum + size, 0)));
+    let at = 0;
+    for (const [size, n] of list) {
+      if (size === 2) view.setUint16(at, n, true); else view.setUint32(at, n, true);
+      at += size;
+    }
+    return new Uint8Array(view.buffer);
+  };
+  for (const [path, text] of Object.entries(files)) {
+    const name = encoder.encode(path), data = encoder.encode(text);
+    const info = [[2, 20], [2, 0], [2, 0], [2, 0], [2, 0x21], [4, crc32(data)], [4, data.length], [4, data.length], [2, name.length], [2, 0]];
+    const local = numbers([[4, 0x04034b50], ...info]);
+    const entry = numbers([[4, 0x02014b50], [2, 20], ...info, [2, 0], [2, 0], [2, 0], [4, 0], [4, offset]]);
+    parts.push(local, name, data);
+    central.push(entry, name);
+    offset += local.length + name.length + data.length;
+    centralSize += entry.length + name.length;
+  }
+  const count = Object.keys(files).length;
+  const end = numbers([[4, 0x06054b50], [2, 0], [2, 0], [2, count], [2, count], [4, centralSize], [4, offset], [2, 0]]);
+  return new Blob([...parts, ...central, end], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
+
+$('download').addEventListener('click', () => {
+  const url = URL.createObjectURL(buildXlsx());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'articles-table.xlsx';
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
+});
+
+/* ---------- התחלה ---------- */
+
+buildFields(addForm, 'add-');
+buildFields(editForm, 'edit-');
+for (const [text, cls] of [...FIELDS.map(f => [f.label, 'c-' + f.key]), [CHECK_LABEL, 'c-check'], ['פעולות', 'c-actions']]) {
+  const th = el('th', 'columnheader', cls);
+  th.scope = 'col';
+  th.textContent = text;
+  $('head').append(th);
+}
+render();
+</script>
+</body>
+</html>
